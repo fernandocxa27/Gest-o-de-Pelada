@@ -1,0 +1,200 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: grupos/{grupoId}/config
+    // Document ID: main
+    // Fields:
+    //   - feeMonthly: number (required)
+    //   - feeSingle: number (required)
+    //   - autoAvulso: bool (required)
+    //   - name: string (required)
+    //   - logoUrl: string (optional)
+    //
+    // Collection: grupos/{grupoId}/jogadores
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required, 1-50 chars)
+    //   - position: string (required, enum)
+    //   - billingType: string (required, enum)
+    //   - photoUrl: string (optional, URL)
+    //   - team: string (required, enum)
+    //   - present: bool (required)
+    //   - x: number (required)
+    //   - y: number (required)
+    //
+    // Collection: grupos/{grupoId}/sessoes
+    // Document ID: YYYY-MM-DD
+    // Fields:
+    //   - date: string (required, YYYY-MM-DD)
+    //   - note: string (optional)
+    //   - score: map (required)
+    //   - attendance: map (required)
+    //   - teamSnapshot: map (required)
+    //   - stats: map (required)
+    //
+    // Collection: grupos/{grupoId}/ledger
+    // Document ID: auto-generated
+    // Fields:
+    //   - kind: string (required, enum)
+    //   - category: string (required, enum)
+    //   - playerId: string (optional)
+    //   - amount: number (required, positive)
+    //   - date: string (required, YYYY-MM-DD)
+    //   - note: string (optional)
+    //   - refId: string (optional)
+    //   - sessionRef: string (optional)
+    //   - monthRef: string (optional)
+    //
+    // Collection: grupos/{grupoId}/auditLog
+    // Document ID: auto-generated
+    // Fields:
+    //   - type: string (required)
+    //   - details: string (required)
+    //   - at: string (required, ISO8601)
+    //   - userId: string (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAuthorizedCreator() {
+      return isAuthenticated() && (
+        request.auth.token.email == "fernandocxa27@gmail.com" ||
+        exists(/databases/$(database)/documents/authorized_creators/$(request.auth.token.email.lower()))
+      );
+    }
+
+    function isApproved() {
+      return isAuthenticated() && (
+        !exists(/databases/$(database)/documents/users/$(request.auth.uid)) || 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('status', 'approved') == 'approved'
+      );
+    }
+
+    function isAdmin() {
+      return isApproved() && (
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') == 'admin') ||
+        (request.auth.token.email == "fernandocxa27@gmail.com" && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isTreasurer() {
+      return isApproved() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'treasurer';
+    }
+
+    function isMember(grupoId) {
+      return isApproved() && 
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.groupId == grupoId;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url is string && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /grupos/{grupoId} {
+      // Allow anyone authenticated to 'get' the group config (for invites/logo)
+      // but only members can 'list' or read other data
+      allow get: if isAuthenticated();
+      allow list: if isMember(grupoId) || request.auth.token.email == "fernandocxa27@gmail.com";
+      allow create: if isAuthorizedCreator();
+      allow update, delete: if isMember(grupoId) && isAdmin();
+
+      match /config/main {
+        allow read: if isAuthenticated();
+        allow create: if isAuthorizedCreator();
+        allow update, delete: if isMember(grupoId) && isAdmin();
+      }
+
+      match /sessoes/{sessionId} {
+        allow read: if isAuthenticated();
+        allow write: if isMember(grupoId) && (isAdmin() || isTreasurer());
+
+        match /presence/{userId} {
+          allow read: if isAuthenticated();
+          allow write: if isAuthenticated() && request.auth.uid == userId;
+        }
+      }
+
+      match /jogadores/{jogadorId} {
+        allow read: if isMember(grupoId);
+        allow write: if isMember(grupoId) && (isAdmin() || isTreasurer());
+      }
+
+      match /ledger/{ledgerId} {
+        allow read: if isMember(grupoId);
+        allow write: if isMember(grupoId) && (isAdmin() || isTreasurer());
+      }
+
+      match /auditLog/{logId} {
+        allow read: if isMember(grupoId);
+        allow create: if isMember(grupoId);
+        allow update, delete: if false;
+      }
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (
+        request.auth.uid == userId || 
+        ((isAdmin() || isTreasurer()) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.groupId == resource.data.groupId) ||
+        request.auth.token.email == "fernandocxa27@gmail.com"
+      );
+      allow list: if isAuthenticated() && (
+        (isAdmin() || isTreasurer()) && request.query.limit <= 100 || 
+        request.auth.token.email == "fernandocxa27@gmail.com"
+      );
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+      allow update: if isAuthenticated() && (
+        request.auth.uid == userId || 
+        ((isAdmin() || isTreasurer()) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.groupId == resource.data.groupId)
+      ) && (
+        // Only admin can change roles or status
+        // BUT allow user to set their own status to 'pending' when joining
+        (!('role' in request.resource.data) || request.resource.data.role == resource.data.role || isAdmin() || isAuthorizedCreator()) &&
+        (!('status' in request.resource.data) || request.resource.data.status == resource.data.status || request.resource.data.status == 'pending' || isAdmin() || isAuthorizedCreator()) &&
+        // Allow setting groupId if authorized creator OR if user is joining a group (setting it for the first time or changing it)
+        (!('groupId' in request.resource.data) || 
+         request.resource.data.groupId == resource.data.groupId || 
+         isAuthorizedCreator() || 
+         !('groupId' in resource.data) || 
+         resource.data.groupId == null ||
+         resource.data.status == 'rejected')
+      );
+    }
+
+    match /authorized_creators/{email} {
+      allow read: if isAuthenticated() && (request.auth.token.email.lower() == email || request.auth.token.email == "fernandocxa27@gmail.com");
+      allow list: if isAuthenticated() && request.auth.token.email == "fernandocxa27@gmail.com";
+      allow write: if isAuthenticated() && request.auth.token.email == "fernandocxa27@gmail.com";
+    }
+
+    match /system/config {
+      allow read: if true;
+      allow write: if isAuthenticated() && request.auth.token.email == "fernandocxa27@gmail.com";
+    }
+  }
+}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="google" content="notranslate" />
+    <link rel="icon" id="favicon" href="https://cdn.tess.im/assets/uploads/76977467-334d-4054-9118-771128387878.png" />
+    <title>Gestão de Pelada</title>
+    <meta name="description" content="O sistema definitivo para organizar sua pelada semanal. Gestão de jogadores, financeiro, ranking e muito mais." />
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://ais-pre-d5adgfvb2zg5wx3oxyq7s6-138289146825.us-east5.run.app" />
+    <meta property="og:title" content="Gestão de Pelada" />
+    <meta property="og:description" content="O sistema definitivo para organizar sua pelada semanal. Gestão de jogadores, financeiro, ranking e muito mais." />
+    <meta property="og:image" content="https://cdn.tess.im/assets/uploads/76977467-334d-4054-9118-771128387878.png" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="https://ais-pre-d5adgfvb2zg5wx3oxyq7s6-138289146825.us-east5.run.app" />
+    <meta property="twitter:title" content="Gestão de Pelada" />
+    <meta property="twitter:description" content="O sistema definitivo para organizar sua pelada semanal. Gestão de jogadores, financeiro, ranking e muito mais." />
+    <meta property="twitter:image" content="https://cdn.tess.im/assets/uploads/76977467-334d-4054-9118-771128387878.png" />
+  </head>
+  <body translate="no">
+    <div id="root"></div>
+    <div id="deleteConfirmModal" class="modal-backdrop" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
+      <div style="background: white; padding: 24px; border-radius: 12px; width: 90%; max-width: 400px; box-shadow: 0 4px 24px rgba(0,0,0,0.2);">
+        <h3 style="margin-top:0; color: #1a1a1a;">Excluir Jogador</h3>
+        <p style="color: #4a4a4a;">Tem certeza que deseja excluir este jogador? Esta ação não pode ser desfeita.</p>
+        <div style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
+          <button onclick="window.closeDeleteModal()" style="padding: 8px 16px; border-radius: 6px; border: 1px solid #ddd; background: white; cursor: pointer;">Cancelar</button>
+          <button onclick="window.executePlayerDelete()" style="padding: 8px 16px; border-radius: 6px; border: none; background: #ef4444; color: white; cursor: pointer;">Sim, excluir</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay de Gol -->
+    <div id="golOverlay" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.85); z-index:10000; align-items:center; justify-content:center; flex-direction:column; pointer-events: none;">
+      <div id="golEmoji" style="font-size:60px; transform: scale(0); transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);">⚽</div>
+      <div id="golText" style="font-size:64px; font-weight:900; color:#f0a500; letter-spacing:4px; transform: scale(0); transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) 0.1s;">GOL!</div>
+      <div id="golPlayerName" style="font-size:24px; color:#fff; margin-top:8px; font-weight:700; opacity: 0; transition: opacity 0.5s ease 0.3s;"></div>
+      <div id="golTeamName" style="font-size:16px; color:#94a3b8; margin-top:4px; opacity: 0; transition: opacity 0.5s ease 0.4s;"></div>
+    </div>
+
+    <!-- Toast de evento -->
+    <div id="eventToast"></div>
+
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

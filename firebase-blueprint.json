@@ -1,0 +1,97 @@
+{
+  "entities": {
+    "Config": {
+      "title": "Config",
+      "description": "Configurações do grupo",
+      "type": "object",
+      "properties": {
+        "feeMonthly": { "type": "number", "description": "Valor da mensalidade" },
+        "feeSingle": { "type": "number", "description": "Valor do avulso" },
+        "feeGoalkeeper": { "type": "number", "description": "Valor da mensalidade do goleiro" },
+        "chargeGoalkeeperFee": { "type": "boolean", "description": "Cobrar mensalidade de goleiro" },
+        "autoAvulso": { "type": "boolean", "description": "Cobrar avulso automaticamente" },
+        "name": { "type": "string", "description": "Nome do grupo" },
+        "logoUrl": { "type": "string", "description": "URL da logo do grupo" }
+      }
+    },
+    "Jogador": {
+      "title": "Jogador",
+      "description": "Cadastro de jogador",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Nome do jogador" },
+        "position": { "type": "string", "enum": ["Goleiro", "Zagueiro", "Lateral", "Volante", "Meia", "Atacante"] },
+        "billingType": { "type": "string", "enum": ["mensalista", "avulso", "goleiro"] },
+        "photoUrl": { "type": "string", "description": "URL da foto" },
+        "team": { "type": "string", "enum": ["A", "B", "C", "bench"] },
+        "present": { "type": "boolean", "description": "Se vai comparecer" },
+        "x": { "type": "number", "description": "Posição X no campo" },
+        "y": { "type": "number", "description": "Posição Y no campo" }
+      },
+      "required": ["name", "position", "billingType"]
+    },
+    "Sessao": {
+      "title": "Sessão",
+      "description": "Dados de uma pelada por data",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date", "description": "Data da pelada" },
+        "note": { "type": "string", "description": "Observação" },
+        "score": {
+          "type": "object",
+          "properties": {
+            "A": { "type": "number" },
+            "B": { "type": "number" },
+            "C": { "type": "number" }
+          }
+        },
+        "attendance": { "type": "object", "description": "Mapa de presença {jogadorId: boolean}" },
+        "teamSnapshot": { "type": "object", "description": "Mapa de times {jogadorId: 'A'|'B'|'C'|'bench'}" },
+        "stats": { "type": "object", "description": "Mapa de estatísticas {jogadorId: {goals, assists, rating, comment}}" }
+      }
+    },
+    "Ledger": {
+      "title": "Ledger",
+      "description": "Livro-caixa",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["payment", "expense", "charge", "adjustment"] },
+        "category": { "type": "string", "enum": ["mensalidade", "avulso", "rateio", "ajuste_caixa", "bola", "quadra", "outros"] },
+        "playerId": { "type": "string", "description": "ID do jogador (opcional)" },
+        "amount": { "type": "number", "description": "Valor" },
+        "date": { "type": "string", "format": "date", "description": "Data da entrada" },
+        "note": { "type": "string", "description": "Observação" },
+        "refId": { "type": "string", "description": "Referência a outra entrada" },
+        "sessionRef": { "type": "string", "description": "Data da pelada relacionada" },
+        "monthRef": { "type": "string", "description": "Mês relacionado (YYYY-MM)" }
+      }
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Histórico de auditoria",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "description": "Tipo da operação" },
+        "details": { "type": "string", "description": "Detalhes" },
+        "at": { "type": "string", "format": "date-time", "description": "Timestamp" },
+        "userId": { "type": "string", "description": "ID do usuário que realizou" }
+      }
+    },
+    "SystemConfig": {
+      "title": "SystemConfig",
+      "description": "Configurações globais do sistema",
+      "type": "object",
+      "properties": {
+        "logoUrl": { "type": "string", "description": "URL da logo do sistema (Login)" }
+      }
+    }
+  },
+  "firestore": {
+    "/grupos/{grupoId}/config": { "schema": "Config", "description": "Configurações do grupo" },
+    "/grupos/{grupoId}/jogadores/{jogadorId}": { "schema": "Jogador", "description": "Lista de jogadores" },
+    "/grupos/{grupoId}/sessoes/{data}": { "schema": "Sessao", "description": "Dados das peladas" },
+    "/grupos/{grupoId}/ledger/{entradaId}": { "schema": "Ledger", "description": "Livro-caixa" },
+    "/grupos/{grupoId}/auditLog/{logId}": { "schema": "AuditLog", "description": "Histórico de auditoria" },
+    "/system/config": { "schema": "SystemConfig", "description": "Configuração global do sistema" }
+  }
+}
